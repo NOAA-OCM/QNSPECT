@@ -104,7 +104,7 @@ class RunoffVolume:
         )
 
         input_params = {
-            "input_a": self.precip_raster,
+            "input_a": self.precip_raster_in,
             "band_a": "1",
             "input_b": self.outputs["S"]["OUTPUT"],
             "band_b": "1",
@@ -121,7 +121,7 @@ class RunoffVolume:
         )
 
         input_params = {
-            "input_a": self.precip_raster,
+            "input_a": self.precip_raster_in,
             "band_a": "1",
             "input_b": self.outputs["S"]["OUTPUT"],
             "band_b": "1",

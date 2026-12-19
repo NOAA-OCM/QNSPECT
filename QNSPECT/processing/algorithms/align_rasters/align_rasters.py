@@ -398,8 +398,8 @@ class AlignRasters(QNSPECTAlgorithm):
         return AlignRasters()
 
     def find_pixel_size(self, rast_layer, parameters, context) -> tuple:
-        user_size = self.parameterAsInt(parameters, self.rasterCellSize, context)
-        if user_size:
+        user_size = self.parameterAsDouble(parameters, self.rasterCellSize, context)
+        if user_size and user_size > 0:
             return user_size, user_size, True
         else:
             ras_size_x = rast_layer.rasterUnitsPerPixelX()

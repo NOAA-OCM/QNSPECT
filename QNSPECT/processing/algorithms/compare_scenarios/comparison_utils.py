@@ -38,7 +38,7 @@ def run_direct_and_percent_comparisons(
         input_dict=input_dict,
         name=name,
         compare_type="Percent",
-        expression="100 * ((A - B) / B)",  # example A = [[5,1]] and B = [[1,2]] result = [[400%,-50%]] interpreted as [[A increased 400%, A decreased 50%]]
+        expression="numpy.divide(100.0 * (A - B), B, out=numpy.full_like(B, -999999.0, dtype=numpy.float64), where=(B!=0))",  # returns NoData (-999999) where B == 0; example A = [[5,1]] and B = [[1,2]] -> [[400%,-50%]]
         feedback=feedback,
         context=context,
         outputs=outputs,
