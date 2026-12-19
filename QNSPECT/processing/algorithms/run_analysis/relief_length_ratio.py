@@ -17,7 +17,7 @@ def create_relief_length_ratio_raster(
     """Relief-length ratio is the ratio between the vertical distance and horizontal distance along a slope.
     This algorithm calculates the height between each cell and its neighbor using the pythagorean theorem.
     It uses the cell slope value and cell size to calculate rise.
-    The result is divided by 1000 to yield units of m/km."""
+    The result is multiplied by 1000 to convert m/m to m/km."""
     slope_raster = create_slope(dem_raster, context, feedback)
 
     input_dict = {"input_a": slope_raster, "band_a": 1}
@@ -25,7 +25,7 @@ def create_relief_length_ratio_raster(
 
     adjacent_expr = f"( {cell_size_meters} * tan(A * 3.14159 / 180.0) )"  # meters
 
-    expr = f"{adjacent_expr} / {cell_size_meters} / 1000.0"
+    expr = f"{adjacent_expr} / {cell_size_meters} * 1000.0"
     return perform_raster_math(
         exprs=expr,
         input_dict=input_dict,

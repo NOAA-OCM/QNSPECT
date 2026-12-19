@@ -419,21 +419,38 @@ class RunErosionAnalysis(QNSPECTRunAlgorithm):
         return c_factor_raster
 
     def cell_size_in_sq_meters(self, elev_raster):
-        """Converts the cell size of the elev_raster into meters.
+        """Converts the cell area of the elev_raster into square meters.
         Returns None if the input raster's CRS is not usable."""
         size_x = elev_raster.rasterUnitsPerPixelX()
         size_y = elev_raster.rasterUnitsPerPixelY()
         area = size_x * size_y
-        # Convert size into square kilometers
+        # Convert area into square meters
         raster_units = elev_raster.crs().mapUnits()
-        if raster_units == QgsUnitTypes.AreaSquareMeters:
+        if raster_units == QgsUnitTypes.DistanceMeters:
             return area
-        elif raster_units == QgsUnitTypes.AreaSquareKilometers:
+        elif raster_units == QgsUnitTypes.DistanceKilometers:
             return area * 1_000_000.0
-        elif raster_units == QgsUnitTypes.AreaSquareMiles:
-            return area * 2_589_988.0
-        elif raster_units == QgsUnitTypes.AreaSquareFeet:
+        elif raster_units == QgsUnitTypes.DistanceMiles:
+            return area * 2_589_988.110336
+        elif raster_units == QgsUnitTypes.DistanceFeet:
             return area * 0.09290304
+        elif raster_units == QgsUnitTypes.DistanceYards:
+            return area * 0.83612736
+        # US survey feet enum was added in QGIS 3.40 (Qgis.DistanceUnit.FeetUSSurvey);
+        # resolve dynamically to preserve compatibility with qgisMinimumVersion=3.16.
+        feet_us_survey = getattr(QgsUnitTypes, "DistanceFeetUSSurvey", None)
+        if feet_us_survey is None:
+            try:
+                from qgis.core import Qgis
+
+                feet_us_survey = getattr(
+                    getattr(Qgis, "DistanceUnit", None), "FeetUSSurvey", None
+                )
+            except (ImportError, AttributeError):
+                feet_us_survey = None
+        if feet_us_survey is not None and raster_units == feet_us_survey:
+            return area * ((1200.0 / 3937.0) ** 2)
+        return None
 
     def run_sediment_delivery_ratio(
         self,
@@ -444,7 +461,7 @@ class RunErosionAnalysis(QNSPECTRunAlgorithm):
         feedback,
     ) -> str:
         """Runs a raster calculator using QGIS's native raster calculator class.
-        Modifies given tif names."""
+        Modifies given tif names. Clamps the resulting SDR to [0, 1]."""
 
         # GDAL perform raster math function producing correct results but giving RuntimeWarning in power
         # thus using qgis native raster calculator
@@ -469,12 +486,18 @@ class RunErosionAnalysis(QNSPECTRunAlgorithm):
             "LAYERS": [relief_length_new, curve_number_new],
             "OUTPUT": QgsProcessing.TEMPORARY_OUTPUT,
         }
-        return processing.run(
+        raw_sdr = processing.run(
             "qgis:rastercalculator",
             alg_params,
             context=context,
             feedback=feedback,
             is_child_algorithm=True,
+        )["OUTPUT"]
+        return perform_raster_math(
+            exprs="numpy.clip(A, 0, 1)",
+            input_dict={"input_a": raw_sdr, "band_a": 1},
+            context=context,
+            feedback=feedback,
         )["OUTPUT"]
 
     def run_sediment_yield(
